@@ -1,4 +1,3 @@
-// httpwut — free forever from vøiddo. https://voiddo.com/tools/httpwut/
 // HTTP request debugger core: makes requests, collects phase timings, maps errors to human hints.
 
 const http = require('http');
@@ -55,7 +54,7 @@ const STATUS_HELP = {
   423: 'bruh. locked. resource is busy.',
   424: 'bruh. failed dependency. a prior request in your chain tanked.',
   425: 'bruh. too early. server refuses to replay this request.',
-  426: 'bruh. upgrade required. switch protocols (usually to TLS or HTTP/2).',
+  426: 'bruh. the server wants a different protocol (usually TLS or HTTP/2).',
   428: 'bruh. precondition required. they want an If-Match header and you didnt send one.',
   429: 'bruh. too many requests. you got rate limited.',
   431: 'bruh. request header fields too large. prune your headers.',

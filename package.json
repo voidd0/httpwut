@@ -1,7 +1,7 @@
 {
   "name": "@v0idd0/httpwut",
-  "version": "2.0.4",
-  "description": "HTTP request debugger. Shows DNS, TCP and TLS timing, follows redirects, compares two endpoints, retries on 5xx and prints the equivalent curl command or JSON.",
+  "version": "2.0.5",
+  "description": "HTTP request debugger for the command line. Shows DNS, TCP, TLS and first-byte timing, follows redirects, compares two URLs and prints the equivalent curl command.",
   "main": "src/requester.js",
   "bin": {
     "httpwut": "./bin/httpwut.js"
@@ -15,39 +15,32 @@
     "debug",
     "request",
     "curl",
-    "api",
-    "testing",
-    "ttfb",
     "timing",
+    "ttfb",
     "redirects",
-    "diff",
+    "api",
     "cli"
   ],
   "author": "vøiddo <support@voiddo.com> (https://voiddo.com)",
   "license": "MIT",
-  "homepage": "https://tools.voiddo.com/httpwut/",
+  "homepage": "https://voiddo.com/packages/#httpwut",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/voidd0/httpwut.git"
   },
   "bugs": {
-    "url": "https://github.com/voidd0/httpwut/issues",
-    "email": "support@voiddo.com"
+    "url": "https://github.com/voidd0/httpwut/issues"
   },
   "publishConfig": {
     "access": "public"
   },
   "engines": {
-    "node": ">=14"
+    "node": ">=18"
   },
   "files": [
     "bin",
     "src",
     "README.md",
     "LICENSE"
-  ],
-  "funding": {
-    "type": "individual",
-    "url": "https://voiddo.com/contact/"
-  }
+  ]
 }

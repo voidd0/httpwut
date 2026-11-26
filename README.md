@@ -1,40 +1,10 @@
 # httpwut
 
-[![npm version](https://img.shields.io/npm/v/@v0idd0/httpwut.svg?color=A0573A)](https://www.npmjs.com/package/@v0idd0/httpwut)
-[![npm downloads](https://img.shields.io/npm/dw/@v0idd0/httpwut.svg?color=1F1A14)](https://www.npmjs.com/package/@v0idd0/httpwut)
-[![License: MIT](https://img.shields.io/badge/license-MIT-A0573A.svg)](LICENSE)
-[![Node ≥14](https://img.shields.io/badge/node-%E2%89%A514-1F1A14)](package.json)
+Debug an HTTP request from the terminal: status, headers, a timing breakdown (DNS, TCP, TLS, wait, download) and the redirect chain. Use it when curl does not tell you where the time goes.
 
-**[Homepage](https://tools.voiddo.com/httpwut/?ref=httpwut-readme)** · **[GitHub](https://github.com/voidd0/httpwut)** · **[npm](https://www.npmjs.com/package/@v0idd0/httpwut)** · **[All tools](https://tools.voiddo.com/?ref=httpwut-catalog-readme)** · **[Contact](mailto:support@voiddo.com)**
-
----
-
-**HTTP request debugger for humans.** "Why isn't my request working?", this tool answers that, loud and specific, in under a second.
-
-gift from [vøiddo](https://voiddo.com).
-
-```
-┌───────────────────────────────────────┐
-│  httpwut https://api.example.com      │
-│                                       │
-│  STATUS   401 Unauthorized ✗          │
-│  bruh. unauthorized. missing or bad   │
-│  auth credentials.                    │
-│                                       │
-│  TIMING                               │
-│  DNS   ███░░░░░░░░░░░░░░░   14ms     │
-│  TCP   █░░░░░░░░░░░░░░░░░    4ms     │
-│  TLS   ████░░░░░░░░░░░░░░   19ms     │
-│  TTFB  ██████████████░░░░   78ms     │
-│  Total                      124ms     │
-└───────────────────────────────────────┘
-```
-
-## Why httpwut
-
-You fire a request. Something's off. `curl -v` dumps a wall of text, Postman hides the timing, Insomnia needs a GUI. You just want to know **what actually happened on the wire**, DNS, TCP, TLS, TTFB, each phase measured, redirects walked, headers diffed, status explained in plain English (and, ok, a little "bruh").
-
-httpwut is that. One binary. Zero config. Works in SSH sessions, CI logs, and Docker containers without pulling a thousand dependencies.
+[![npm](https://img.shields.io/npm/v/@v0idd0/httpwut?color=00f6d0&labelColor=050914)](https://www.npmjs.com/package/@v0idd0/httpwut)
+[![test](https://github.com/voidd0/httpwut/actions/workflows/test.yml/badge.svg)](https://github.com/voidd0/httpwut/actions/workflows/test.yml)
+[![license](https://img.shields.io/badge/license-MIT-00f6d0?labelColor=050914)](LICENSE)
 
 ## Install
 
@@ -42,155 +12,130 @@ httpwut is that. One binary. Zero config. Works in SSH sessions, CI logs, and Do
 npm install -g @v0idd0/httpwut
 ```
 
-Or run it ad-hoc with `npx`:
+Or run it once without installing: `npx @v0idd0/httpwut --help`. Needs Node.js 18 or newer. No dependencies.
 
-```bash
-npx -y @v0idd0/httpwut https://api.github.com/users/octocat
+## Example
+
+Status, timing and headers for a plain GET. Output from a real run on 2026-11-26:
+
+```console
+$ httpwut https://example.com --timing --headers-only
+
+  httpwut
+  ────────────────────────────
+  STATUS
+  ──────
+  200 OK ✓ HTTP/1.1
+
+  TIMING
+  ──────
+  DNS:      █████████░░░░░░░░░░░  35ms
+  TCP:      █░░░░░░░░░░░░░░░░░░░  2ms
+  TLS:      █████░░░░░░░░░░░░░░░  21ms
+  Wait:     █████░░░░░░░░░░░░░░░  18ms
+  TTFB:     ███████████████████░  76ms
+  Download: █░░░░░░░░░░░░░░░░░░░  3ms
+  ────────────────────────────────────────
+  Total:    79ms
+
+  HEADERS
+  ───────
+  date: Thu, 26 Nov 2026 12:22:42 GMT
+  content-type: text/html; charset=utf-8
+  transfer-encoding: chunked
+  connection: keep-alive
+  server: cloudflare
+  last-modified: Wed, 25 Nov 2026 23:44:53 GMT
+  allow: GET, HEAD
+  accept-ranges: bytes
+  age: 10325
+  cf-cache-status: HIT
+  cf-ray: a608dc3429c7221f-MAN
+  alt-svc: h3=":443"; ma=86400
 ```
 
-## Quickstart
+Follow a redirect and print only the final status code. The exit code is 0 on a 2xx answer.
 
-```bash
-# Simple GET with full debug info
-httpwut https://api.github.com/users/octocat
+```console
+$ httpwut http://github.com -L --status-only
+  REDIRECT CHAIN
+  ──────────────
+  301 http://github.com
+  200 https://github.com/
 
-# POST with JSON body
-httpwut https://api.example.com/orders -X POST -d '{"sku":"abc","qty":1}'
-
-# Bearer token + query params
-httpwut https://api.example.com/users --bearer "$TOKEN" --query limit=10 --query page=2
-
-# Basic auth
-httpwut https://api.example.com -u admin:hunter2
-
-# Body from file (or '-' for stdin)
-httpwut https://api.example.com/ingest -X POST --data-file @./payload.json
-cat payload.json | httpwut https://api.example.com/ingest -X POST --data-file -
-
-# Follow redirects and print the chain
-httpwut https://voiddo.com -L
-
-# Full phase-timing breakdown
-httpwut https://api.example.com --timing
-
-# Retry on transient 5xx
-httpwut https://api.example.com --retry 3 --retry-delay 500 --retry-on-status 502,503,504
-
-# Compare two endpoints
-httpwut https://api.example.com/v1/users --compare https://api.example.com/v2/users
-
-# Status-only mode (exit code maps to 2xx / non-2xx, no output chrome)
-httpwut https://api.example.com --status-only
-
-# Machine-readable JSON envelope for scripts
-httpwut https://api.example.com --json | jq .status
-
-# Print the equivalent curl command (no request is made)
-httpwut https://api.example.com --bearer "$TOKEN" --curl
+  200
 ```
 
-## Options
+Print the curl command for a request without sending it.
 
-### Request
-| Option | Description |
-|--------|-------------|
-| `-X, --method <method>` | HTTP method (GET, POST, PUT, DELETE, PATCH, HEAD, OPTIONS) |
-| `-H, --header <header>` | Add header (can use multiple times) |
-| `-d, --data <data>` | Request body (inline) |
-| `--data-file <path>` | Read request body from file (use `-` for stdin) |
-| `--query <k=v>` | Append a query param (can use multiple times) |
-| `--bearer <token>` | Shortcut for `Authorization: Bearer <token>` |
-| `-u, --user <user:pass>` | Basic auth shortcut |
-
-### Output
-| Option | Description |
-|--------|-------------|
-| `-o, --output <file>` | Save response body to file |
-| `--json` | Emit a single machine-readable JSON envelope |
-| `--curl` | Print equivalent `curl` command (no request made) |
-| `-v, --verbose` | Show everything (full headers, full body, timing) |
-| `--headers-only` | Show only response headers |
-| `--body-only` | Show only response body (raw, no chrome) |
-| `--status-only` | Show only status code, exit 0 on 2xx / 1 otherwise |
-| `--timing` | DNS / TCP / TLS / Wait / TTFB / Download breakdown |
-
-### Behavior
-| Option | Description |
-|--------|-------------|
-| `-e, --expect <codes>` | Expected status codes, comma-separated |
-| `-L, --follow` | Follow redirects (prints the chain) |
-| `--compare <url>` | Diff headers / body / timing against another endpoint |
-| `--insecure` | Skip SSL verification |
-| `--timeout <ms>` | Request timeout (default 30000) |
-| `--retry <n>` | Retry on network errors up to N times |
-| `--retry-delay <ms>` | Base delay between retries, linear backoff |
-| `--retry-on-status <codes>` | Also retry on these status codes (e.g. `502,503,504`) |
-
-## Features
-
-### Phase-timing breakdown
-httpwut measures each phase from the Node socket lifecycle, DNS lookup, TCP connect, TLS handshake, server wait, TTFB, and download, and prints them as stacked bars. No wrapping `curl --trace-ascii`, no guessing which phase is slow.
-
-### Human-readable errors
-Every `ECONNREFUSED`, `ENOTFOUND`, `EAI_AGAIN`, `CERT_HAS_EXPIRED`, `ERR_TLS_CERT_ALTNAME_INVALID`, `SELF_SIGNED_CERT_IN_CHAIN` is translated. No more googling cryptic Node error codes.
-
-### Status code cheat-sheet built in
-Every 4xx and 5xx gets a one-liner in plain English. Includes modern codes most curl wrappers ignore: 418, 422, 425, 426, 429, 451, 511, 507, 508.
-
-### Endpoint diff
-`--compare <url>` fires two requests, diffs status + every header + body + timing. Great for A/B testing load balancers, canary deploys, and "is this proxy actually transparent?"
-
-### Redirect chain walker
-`--follow` hops up to 10 redirects and prints every step with status, URL, and color coding.
-
-### JSON envelope
-`--json` emits a single JSON object with `ok / url / status / headers / body / timing / redirectChain / statusHelp`, drop it straight into `jq`, GitHub Actions matrices, or `uptime` scripts.
-
-### `curl` emitter
-`--curl` prints the exact `curl` command that would produce the same request, method, headers, body, `-k`, all of it, without actually firing. Perfect for pasting into bug reports.
-
-### Retries with backoff
-`--retry 3 --retry-on-status 502,503,504` retries on network errors and configurable status codes with linear backoff. Reports `(after N attempts)` in the final status block so you know it wasn't a first-shot win.
-
-## Exit codes
-
-| Code | Meaning |
-|------|---------|
-| `0`  | Response status is 2xx |
-| `1`  | Response status is non-2xx OR the request itself failed |
-| `2`  | Invalid flags (e.g. both `--data` and `--data-file`) |
-
-## Programmatic use
-
-```js
-const { makeRequestWithRetries, getStatusHelp } = require('@v0idd0/httpwut/src/requester');
-
-const res = await makeRequestWithRetries('https://api.example.com/ping', {
-  method: 'GET',
-  timeout: 5000,
-  retries: 2,
-  retryDelay: 300,
-  retryOnStatus: [502, 503, 504],
-});
-
-console.log(res.status, getStatusHelp(res.status), res.timing);
+```console
+$ httpwut https://example.com -H "Accept: text/html" --curl
+curl -H "Accept: text/html" "https://example.com"
 ```
 
-Exports: `makeRequest`, `makeRequestWithRetries`, `followRedirects`, `parseHeaders`, `getErrorHelp`, `getStatusHelp`, `isSuccess`, `formatJson`, `truncate`, `compareResponses`, `toCurl`, `buildUrl`, `ERROR_HELP`, `STATUS_HELP`.
+## Usage
+
+```text
+httpwut v2.0.5
+HTTP request debugger
+
+Usage:
+  httpwut <url> [options]
+
+Request:
+  -X, --method <method>      HTTP method (GET, POST, PUT, DELETE, PATCH, HEAD, OPTIONS)
+  -H, --header <header>      Add header (can use multiple times)
+  -d, --data <data>          Request body (inline)
+  --data-file <path>         Read request body from file (pass '-' for stdin)
+  --query <k=v>              Append query param (can use multiple times)
+  --bearer <token>           Shortcut for 'Authorization: Bearer <token>'
+  -u, --user <user:pass>     Basic auth shortcut
+
+Output:
+  -o, --output <file>        Save response body to file
+  --json                     Emit a single machine-readable JSON envelope
+  --curl                     Print equivalent curl command (no request made)
+  -v, --verbose              Show everything (headers, body, timing, all)
+  --headers-only             Show only response headers
+  --body-only                Show only response body (raw, no chrome)
+  --status-only              Show only status code (+ proper exit code)
+  --timing                   Show DNS/TCP/TLS/wait/download breakdown
+
+Behavior:
+  -e, --expect <codes>       Expected status codes (comma-separated), sets the exit code
+  -L, --follow               Follow redirects (prints the chain)
+  --compare <url>            Diff headers / body / timing against another endpoint
+  --insecure                 Skip SSL verification
+  --timeout <ms>             Request timeout (default 30000)
+  --retry <n>                Retry on network errors up to N times (default 0)
+  --retry-delay <ms>         Base delay between retries, linear backoff (default 500)
+  --retry-on-status <codes>  Also retry on these status codes (e.g. 502,503,504)
+  -h, --help                 Show this help
+  --version                  Show version
+
+Examples:
+  httpwut https://api.github.com/users/octocat
+  httpwut https://api.example.com -X POST -d '{"name":"test"}'
+  httpwut https://api.example.com --bearer $TOKEN
+  httpwut https://api.example.com -u admin:secret --query limit=10 --query page=2
+  httpwut https://api.example.com --data-file @./payload.json
+  httpwut https://api.example.com --timing
+  httpwut https://api.example.com --retry 3 --retry-on-status 502,503,504
+  httpwut https://api.example.com --curl              # print curl, do nothing
+  httpwut https://api.example.com --json | jq .status # machine output
+
+Docs and issues: https://github.com/voidd0/httpwut
+```
+
+## Notes
+
+The exit code is 0 when the final status is 2xx, or when it is one of the codes given to `--expect`, and 1 otherwise. Timings differ on every run. Without `-L` a redirect is reported as it is, not followed.
 
 ## License
 
-MIT © [vøiddo](https://voiddo.com), no asterisks.
-
-## Links
-
-- Docs: https://tools.voiddo.com/httpwut/?ref=httpwut-docs-readme
-- Source: https://github.com/voidd0/httpwut
-- npm: https://npmjs.com/package/@v0idd0/httpwut
-- Studio: https://voiddo.com/?ref=httpwut-studio-readme
-- Issues: https://github.com/voidd0/httpwut/issues
-- Support: support@voiddo.com
+MIT, see [LICENSE](LICENSE).
 
 ---
 
-Maintained by v0idd0.
+Made by [vøiddo](https://voiddo.com/?src=gh). More command line tools: [voiddo.com/packages](https://voiddo.com/packages/?src=gh).
+We also run data scrapers for job boards, shops and ad libraries: [voiddo.com/scrapers](https://voiddo.com/scrapers/?src=gh).

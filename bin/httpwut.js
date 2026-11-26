@@ -1,19 +1,17 @@
 #!/usr/bin/env node
-// httpwut — HTTP request debugger, free forever from vøiddo.
-// https://voiddo.com/tools/httpwut/
 
 const requester = require('../src/requester');
-const { maybeShowPromo, getHelpFooter } = require('../src/promo');
 const fs = require('fs');
 const path = require('path');
 
-const YELLOW = '\x1b[33m';
-const CYAN = '\x1b[36m';
-const GREEN = '\x1b[32m';
-const RED = '\x1b[31m';
-const MAGENTA = '\x1b[35m';
-const DIM = '\x1b[2m';
-const RESET = '\x1b[0m';
+const COLOR = !process.env.NO_COLOR && process.stdout.isTTY;
+const YELLOW = COLOR ? '\x1b[33m' : '';
+const CYAN = COLOR ? '\x1b[36m' : '';
+const GREEN = COLOR ? '\x1b[32m' : '';
+const RED = COLOR ? '\x1b[31m' : '';
+const MAGENTA = COLOR ? '\x1b[35m' : '';
+const DIM = COLOR ? '\x1b[2m' : '';
+const RESET = COLOR ? '\x1b[0m' : '';
 
 const pkg = require('../package.json');
 const args = process.argv.slice(2);
@@ -21,7 +19,7 @@ const args = process.argv.slice(2);
 function getArg(names, defaultVal = null) {
   for (const name of names) {
     const idx = args.indexOf(name);
-    if (idx !== -1 && args[idx + 1] && !args[idx + 1].startsWith('-')) {
+    if (idx !== -1 && args[idx + 1] && (args[idx + 1] === '-' || !args[idx + 1].startsWith('-'))) {
       return args[idx + 1];
     }
   }
@@ -77,7 +75,7 @@ function encodeBasic(userPass) {
 function showHelp() {
   console.log(`
 ${YELLOW}httpwut${RESET} ${DIM}v${pkg.version}${RESET}
-${DIM}HTTP request debugger — free forever from vøiddo${RESET}
+${DIM}HTTP request debugger${RESET}
 
 ${CYAN}Usage:${RESET}
   httpwut <url> [options]
@@ -102,7 +100,7 @@ ${CYAN}Output:${RESET}
   --timing                   Show DNS/TCP/TLS/wait/download breakdown
 
 ${CYAN}Behavior:${RESET}
-  -e, --expect <codes>       Expected status codes (comma-separated)
+  -e, --expect <codes>       Expected status codes (comma-separated), sets the exit code
   -L, --follow               Follow redirects (prints the chain)
   --compare <url>            Diff headers / body / timing against another endpoint
   --insecure                 Skip SSL verification
@@ -124,7 +122,7 @@ ${CYAN}Examples:${RESET}
   httpwut https://api.example.com --curl              ${DIM}# print curl, do nothing${RESET}
   httpwut https://api.example.com --json | jq .status ${DIM}# machine output${RESET}
 
-${DIM}docs: https://voiddo.com/tools/httpwut/${RESET}${getHelpFooter()}
+${DIM}Docs and issues: https://github.com/voidd0/httpwut${RESET}
 `);
 }
 
@@ -177,6 +175,12 @@ async function run() {
   const dataFile = getArg(['--data-file']);
   const output = getArg(['-o', '--output']);
   const expectCodes = getArg(['-e', '--expect']);
+  const exitCodeFor = (status) => {
+    const ok = expectCodes
+      ? parseStatusList(expectCodes).includes(status)
+      : requester.isSuccess(status);
+    return ok ? 0 : 1;
+  };
   const compareUrl = getArg(['--compare']);
   const timeout = parseInt(getArg(['--timeout'], '30000'), 10);
   const retries = parseInt(getArg(['--retry'], '0'), 10);
@@ -239,7 +243,7 @@ async function run() {
 
   if (!jsonOut && !bodyOnly && !statusOnly) {
     console.log();
-    console.log(`  ${YELLOW}httpwut${RESET} ${DIM}— voiddo.com/tools/httpwut${RESET}`);
+    console.log(`  ${YELLOW}httpwut${RESET}`);
     console.log(`  ${DIM}${'─'.repeat(28)}${RESET}`);
     if (!headersOnly) {
       console.log(`  ${method} ${finalUrl}`);
@@ -300,7 +304,7 @@ async function run() {
       attempts: response.attempts || 1,
       statusHelp: requester.getStatusHelp(response.status),
     });
-    process.exit(requester.isSuccess(response.status) ? 0 : 1);
+    process.exit(exitCodeFor(response.status));
   }
 
   const statusColor = requester.isSuccess(response.status) ? GREEN : RED;
@@ -309,7 +313,7 @@ async function run() {
   if (statusOnly) {
     console.log(`  ${statusColor}${response.status}${RESET}`);
     console.log();
-    process.exit(requester.isSuccess(response.status) ? 0 : 1);
+    process.exit(exitCodeFor(response.status));
   }
 
   if (!bodyOnly) {
@@ -358,7 +362,7 @@ async function run() {
   }
 
   if (headersOnly) {
-    process.exit(requester.isSuccess(response.status) ? 0 : 1);
+    process.exit(exitCodeFor(response.status));
   }
 
   if (bodyOnly || verbose || (!headersOnly && !statusOnly)) {
@@ -443,8 +447,7 @@ async function run() {
     }
   }
 
-  maybeShowPromo();
-  process.exit(requester.isSuccess(response.status) ? 0 : 1);
+  process.exit(exitCodeFor(response.status));
 }
 
 run().catch((err) => {

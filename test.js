@@ -1,5 +1,3 @@
-// httpwut — tests. free forever from vøiddo. https://voiddo.com/tools/httpwut/
-
 const requester = require('./src/requester');
 
 let passed = 0;
