@@ -4,7 +4,7 @@
   "description": "HTTP request debugger for the command line. Shows DNS, TCP, TLS and first-byte timing, follows redirects, compares two URLs and prints the equivalent curl command.",
   "main": "src/requester.js",
   "bin": {
-    "httpwut": "./bin/httpwut.js"
+    "httpwut": "bin/httpwut.js"
   },
   "scripts": {
     "test": "node test.js"
